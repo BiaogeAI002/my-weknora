@@ -1,0 +1,44 @@
+# VM1 deployment overlay for Tencent/WeKnora.
+# Official docker-compose.yml stays untouched so upstream merges stay conflict-free.
+# Every change here is recorded in CUSTOM.md.
+
+services:
+  frontend:
+    # Only entry point that may face a reverse proxy: loopback only.
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PORT:-18080}:80"
+
+  app:
+    # No host port at all: reachable only from frontend over the compose network.
+    ports: !reset []
+    networks:
+      - WeKnora-network
+      - weknora_internal
+
+  docreader:
+    # Unauthenticated gRPC parser: internal-only network, capped memory.
+    networks: !override
+      - weknora_internal
+    mem_limit: 6g
+    memswap_limit: 6g
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=2g
+
+  postgres:
+    networks: !override
+      - weknora_internal
+    mem_limit: 4g
+    memswap_limit: 4g
+    shm_size: 512m
+
+  redis:
+    networks: !override
+      - weknora_internal
+    mem_limit: 1g
+    memswap_limit: 1g
+
+networks:
+  weknora_internal:
+    name: weknora_internal
+    driver: bridge
+    internal: true
