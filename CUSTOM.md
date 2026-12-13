@@ -96,3 +96,7 @@
 - 已关闭 Langfuse 追踪；`OCTOP_SSRF_ALLOWLIST` 放行 `litellm` / `WeKnora-app` / `192.168.111.121`
 - 模型供应商：`litellm`（openai 兼容，`http://litellm:4000/v1`），已发现 `qwen3-8b`、`bge-m3`
 - 待办：WeKnora 连接器需要在 WeKnora 侧建 API Key 后，在 Octop 控制台填入
+
+## Octop 备份
+- 每日：用 sqlite3 backup API 导出 `octop.db` 到 `/data/backup/config/octop-<时间>.db`（不锁库）
+- 每周整包：短暂停止 `ai-octop` 后打包 `/data/octop`（保证 WAL 一致），恢复脚本 `[1b/6]` 负责回填
