@@ -126,3 +126,19 @@
 - 修复：`.env` 设置 `SSRF_WHITELIST=litellm,ollama`，重启 app 后日志确认 `SSRF whitelist applied (2 primary entries, extra=true)`
 - 规则：命中白名单的主机跳过 DNS 与私网校验（`IsSSRFWhitelisted`），因此容器内用服务名直连模型是受支持的
 - 以后若把模型网关改名或换域名，需同步更新该变量，否则 embedding/对话会再次被拦
+
+## 监控覆盖（2026-12-13）
+| 层 | 采集器 | 指标示例 |
+|---|---|---|
+| 主机 | node-exporter（含 textfile） | CPU/内存/磁盘/网络/负载、备份成功时间戳 |
+| 容器 | cadvisor | 39+ 容器的 CPU/内存/重启 |
+| 模型网关 | LiteLLM `/metrics/`（Bearer） | 请求速率、P95 延迟、token 用量、按 key 统计 |
+| 数据库 | postgres-exporter ×2（WeKnora / LiteLLM） | 连接数、事务、缓存命中 |
+| 缓存 | redis-exporter | 内存、命中率、key 数 |
+| 可用性 | blackbox-exporter | 443/8443/3001 HTTP、4000 TCP、证书到期 |
+| 告警 | Alertmanager + `alerts.yml` 9 条规则 | 目标掉线、端点不可用、证书到期、负载/内存/磁盘、容器重启、备份超时、PG 连接数 |
+
+- Grafana 预置 3 个仪表盘（`vm1-host` / `vm1-containers` / `vm1-services`），使用 `${datasource}` 变量而非硬编码 uid
+- 注意：数据库 exporter 必须同时接入 `weknora_internal` / `litellm-internal`，否则 `pg_up=0`
+- 注意：LiteLLM 指标路径是 `/metrics/`（带斜杠），否则 307
+- 通知渠道尚未配置：`/data/alertmanager/alertmanager.yml` 的 receiver 为空

@@ -1,5 +1,4 @@
-# Small monitoring stack. Prometheus/Grafana/exporters have no published port,
-# except Grafana which is reachable on the LAN for humans only.
+# Monitoring stack: host, containers, model gateway, databases, probes, alerting.
 services:
   node-exporter:
     image: prom/node-exporter:v1.8.2
@@ -9,11 +8,13 @@ services:
       - --path.procfs=/host/proc
       - --path.sysfs=/host/sys
       - --path.rootfs=/host/root
+      - --collector.textfile.directory=/var/lib/node-exporter/textfile
       - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/host/root:ro,rslave
+      - /data/monitoring/textfile:/var/lib/node-exporter/textfile:ro
     networks: [WeKnora-network]
     mem_limit: 128m
 
@@ -33,6 +34,61 @@ services:
     networks: [WeKnora-network]
     mem_limit: 512m
 
+  postgres-exporter-weknora:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: mon-pg-exporter-weknora
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://weknora:${DB_PASSWORD}@postgres:5432/weknora?sslmode=disable
+    networks:
+      - WeKnora-network
+      - weknora_internal
+    mem_limit: 128m
+
+  postgres-exporter-litellm:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: mon-pg-exporter-litellm
+    restart: unless-stopped
+    command: ["--web.listen-address=:9188"]
+    environment:
+      DATA_SOURCE_NAME: postgresql://litellm:${LITELLM_DB_PASSWORD}@litellm-db:5432/litellm?sslmode=disable
+    networks:
+      - WeKnora-network
+      - litellm-internal
+    mem_limit: 128m
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.62.0
+    container_name: mon-redis-exporter
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    networks:
+      - WeKnora-network
+      - weknora_internal
+    mem_limit: 128m
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: mon-blackbox
+    restart: unless-stopped
+    networks: [WeKnora-network]
+    mem_limit: 128m
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: mon-alertmanager
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    volumes:
+      - /data/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - /data/alertmanager:/alertmanager
+    networks: [WeKnora-network]
+    mem_limit: 128m
+
   prometheus:
     image: prom/prometheus:v2.54.1
     container_name: mon-prometheus
@@ -45,6 +101,8 @@ services:
       - --storage.tsdb.retention.size=4GB
     volumes:
       - /data/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - /data/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - /data/monitoring/secrets:/etc/prometheus/secrets:ro
       - /data/monitoring/prometheus:/prometheus
     networks: [WeKnora-network]
     mem_limit: 1g
@@ -65,5 +123,6 @@ services:
     volumes:
       - /data/monitoring/grafana:/var/lib/grafana
       - /data/monitoring/provisioning:/etc/grafana/provisioning:ro
+      - /data/monitoring/dashboards:/var/lib/grafana/dashboards:ro
     networks: [WeKnora-network]
     mem_limit: 512m
