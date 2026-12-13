@@ -52,3 +52,9 @@
 - 前端仍只绑 `127.0.0.1:18080`，不直接对外
 - 证书为自签（SAN=IP:192.168.111.121），浏览器首次访问需手动信任
 - 其余端口（8080/5432/6379/50051/11434）在宿主机上均未发布
+
+## 主机与账号基线（2026-12-13）
+- 主机时区：`Etc/UTC` → `Asia/Shanghai`
+- Docker 日志：`json-file` 增加 `max-size=50m`、`max-file=3`（此前无上限）
+- 平台管理员：通过 `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL` 将首个账号提升为 system admin
+- 模型并发：`WEKNORA_MODEL_MAX_CONCURRENCY=2`，与 `OLLAMA_NUM_PARALLEL=1` 匹配
