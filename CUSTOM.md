@@ -113,3 +113,10 @@
 - 连接器填：`http://weknora-app.internal:8080`（自动补 `/api/v1`）
 - 不要填 `https://192.168.111.121/api/v1`：自签证书无法通过 Octop 的 TLS 校验
 - 补充：`up -d app frontend` **不会**重启未变更的 frontend，重建 app 后必须 `restart frontend`；`weknora-reload-app` 已按此修正
+
+## 反代改为动态解析（根治 502）
+- `nginx-weknora.conf` 增加 `resolver 127.0.0.11 valid=10s ipv6=off;`
+- 443→frontend、8443→octop 均改为 `set $var` + `proxy_pass $var`，按请求重新解析，容器重建不再导致 502
+- 443 新增 `location /api/` 直接转发到 `http://app:8080`，绕开 frontend 镜像内 nginx 的静态 upstream
+- 实测：重建 `app` 或 `octop` 后，443 页面/API 与 8443 均保持 200/401，无需重启 frontend
+- 残留：`/files/`、`/mcp/` 等仍经 frontend 镜像内 nginx 转发；若重建 app 后访问这些路径 502，执行 `docker compose -p weknora restart frontend`
