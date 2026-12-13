@@ -1,0 +1,19 @@
+# LAN-facing TLS reverse proxy. The only container with a published port;
+# WeKnora frontend stays on loopback.
+services:
+  web:
+    image: nginx:1.27-alpine
+    container_name: weknora-web
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    ports:
+      - "192.168.111.121:443:443"
+      - "192.168.111.121:80:80"
+    volumes:
+      - /data/weknora/tls:/etc/nginx/tls:ro
+      - /data/weknora/nginx-weknora.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - WeKnora-network
+    mem_limit: 256m
+    memswap_limit: 256m

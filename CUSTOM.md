@@ -22,6 +22,9 @@
 | `docker-compose.ai.yml` | 新增。Ollama 容器（`ollama/ollama:0.40.22`），不发布宿主端口；模型落 `/data/ollama`；`OLLAMA_NO_CLOUD=1`；内存上限 12 GiB | 2026-12-13 |
 | `/data/weknora/builtin_models.yaml` | 新增。声明本地模型 `qwen3:8b`(KnowledgeQA) 与 `bge-m3`(Embedding,1024 维)，均 `source: local` | 2026-12-13 |
 | `.env` 追加 `COMPOSE_FILE` | 让日常命令同时加载官方 + 两个覆盖文件 | 2026-12-13 |
+| `docker-compose.web.yml` | 新增。`weknora-web`（nginx:1.27-alpine）仅绑定 `192.168.111.121:80/443`，反代到 frontend；前端仍只绑回环 | 2026-12-13 |
+| `/data/weknora/nginx-weknora.conf` | 新增。HTTP→HTTPS 跳转、TLS1.2/1.3、`client_max_body_size 100m`、SSE 不缓冲、长超时 | 2026-12-13 |
+| `/data/weknora/tls/` | 新增。自签证书（SAN=IP:192.168.111.121，825 天） | 2026-12-13 |
 
 ## 我故意删除或关闭的能力
 | 路径 / 功能 | 原因 |
@@ -43,3 +46,9 @@
 - 对话模型：`qwen3:8b`（Q4_K_M，约 5.2 GB）
 - 向量模型：`bge-m3`（1024 维，约 1.2 GB）
 - 重排模型：未启用（按需再加，换向量模型需重建索引）
+
+## 访问入口
+- 唯一对外入口：`https://192.168.111.121`（nginx 反代），HTTP 自动 301 到 HTTPS
+- 前端仍只绑 `127.0.0.1:18080`，不直接对外
+- 证书为自签（SAN=IP:192.168.111.121），浏览器首次访问需手动信任
+- 其余端口（8080/5432/6379/50051/11434）在宿主机上均未发布
