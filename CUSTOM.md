@@ -142,3 +142,8 @@
 - 注意：数据库 exporter 必须同时接入 `weknora_internal` / `litellm-internal`，否则 `pg_up=0`
 - 注意：LiteLLM 指标路径是 `/metrics/`（带斜杠），否则 307
 - 通知渠道尚未配置：`/data/alertmanager/alertmanager.yml` 的 receiver 为空
+
+### 探测证书校验
+- blackbox 默认校验证书，自签会导致 `probe_success=0`
+- 处理：把 `/data/weknora/tls/tls.crt` 挂为 `/etc/blackbox/ca.crt`，不关闭校验
+- 结果：443/8443/3001/4000 全部 `probe_success=1`，证书剩余 825 天
