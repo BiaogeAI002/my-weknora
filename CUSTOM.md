@@ -100,3 +100,9 @@
 ## Octop 备份
 - 每日：用 sqlite3 backup API 导出 `octop.db` 到 `/data/backup/config/octop-<时间>.db`（不锁库）
 - 每周整包：短暂停止 `ai-octop` 后打包 `/data/octop`（保证 WAL 一致），恢复脚本 `[1b/6]` 负责回填
+
+## 排障记录：/api 全部 502
+- 现象：`/platform/settings` 打开报 nginx 错误页，`weknora-web` 日志里 `/api/v1/*` 全是 502
+- 原因：frontend 容器的 nginx 在**启动时**把 `app` 解析成固定 IP；后续只重建 `app`（如切换模型）会让 IP 变化，frontend 仍连旧 IP
+- 修复：`docker compose -p weknora up -d app frontend`（或 `/usr/local/sbin/weknora-reload-app`）
+- 约定：**任何重建 app 的操作都要连带 frontend**，不要再单独 `up -d app`
