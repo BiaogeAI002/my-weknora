@@ -58,3 +58,10 @@
 - Docker 日志：`json-file` 增加 `max-size=50m`、`max-file=3`（此前无上限）
 - 平台管理员：通过 `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL` 将首个账号提升为 system admin
 - 模型并发：`WEKNORA_MODEL_MAX_CONCURRENCY=2`，与 `OLLAMA_NUM_PARALLEL=1` 匹配
+
+## Ollama 对外（供其他 VM 使用）
+- 网关：`ai-ollama-gw`（nginx:1.27-alpine），仅发布 `192.168.111.121:11434`
+- Ollama 本体仍不发布端口，只在内网 `WeKnora-network` 上供 app / 网关访问
+- 访问控制：源地址白名单 `.121/.122/.123/.124/.125/127.0.0.1`，其余 `deny all`（实测未授权地址返回 403）
+- 提供两套接口：原生 `http://192.168.111.121:11434`，OpenAI 兼容 `http://192.168.111.121:11434/v1`
+- 新增白名单地址需编辑 `/data/weknora/nginx-ollama.conf` 后 **重建容器**（单文件 bind mount 不会跟随 `sed -i` 的 inode 替换）
