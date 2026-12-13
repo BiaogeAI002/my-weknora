@@ -1,0 +1,49 @@
+# LiteLLM gateway: single place for model routing, virtual keys and spend logs.
+services:
+  litellm-db:
+    image: postgres:16-alpine
+    container_name: ai-litellm-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: litellm
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${LITELLM_DB_PASSWORD}
+    volumes:
+      - /data/litellm/pgdata:/var/lib/postgresql/data
+    networks:
+      - litellm-internal
+    mem_limit: 1g
+    memswap_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    container_name: ai-litellm
+    restart: unless-stopped
+    depends_on:
+      litellm-db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY}
+      DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@litellm-db:5432/litellm
+    volumes:
+      - /data/litellm/config.yaml:/etc/litellm/config.yaml:ro
+    networks:
+      - WeKnora-network
+      - litellm-internal
+    mem_limit: 2g
+    memswap_limit: 2g
+
+networks:
+  litellm-internal:
+    name: litellm-internal
+    driver: bridge
+    internal: true

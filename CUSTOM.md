@@ -65,3 +65,12 @@
 - 访问控制：源地址白名单 `.121/.122/.123/.124/.125/127.0.0.1`，其余 `deny all`（实测未授权地址返回 403）
 - 提供两套接口：原生 `http://192.168.111.121:11434`，OpenAI 兼容 `http://192.168.111.121:11434/v1`
 - 新增白名单地址需编辑 `/data/weknora/nginx-ollama.conf` 后 **重建容器**（单文件 bind mount 不会跟随 `sed -i` 的 inode 替换）
+
+## LiteLLM 网关与监控（2026-12-13）
+- `ai-litellm`（`ghcr.io/berriai/litellm:main-stable`）+ 独立 `ai-litellm-db`（postgres:16-alpine，数据在 `/data/litellm/pgdata`）
+- 模型清单以 `/data/litellm/config.yaml` 为准（`STORE_MODEL_IN_DB` 未启用，避免空库导致无模型）
+- WeKnora 默认模型改为经网关：`http://litellm:4000/v1`，使用虚拟 Key `weknora`（仅授权 qwen3-8b / bge-m3）
+- 直连 Ollama 的模型保留为**非默认**回退项
+- 监控：`mon-prometheus`(15d/4GB 保留)、`mon-grafana`(192.168.111.121:3001，自动配置 Prometheus 数据源)、`mon-node-exporter`、`mon-cadvisor`
+- 数据目录：`/data/monitoring/{prometheus,grafana}`；挂载目录属主需为 65534（Prometheus）与 472（Grafana）
+- 备份：`/usr/local/sbin/weknora-backup` 每日 02:30（`/etc/cron.d/weknora-backup`），保留 14 天，含 pg_dump、文件卷、编排与配置
