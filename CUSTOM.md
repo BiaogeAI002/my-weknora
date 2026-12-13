@@ -166,3 +166,24 @@
 - Prometheus/Alertmanager/blackbox 仅监听 `127.0.0.1`，不对局域网暴露
 - VM1 侧：`docker-compose.mon.yml` 已收敛为**仅采集端**（node-exporter、cadvisor、pg-exporter×2、redis-exporter），监控端容器已移除
 - 修复：此前重写 mon.yml 时丢失了采集端的 host 端口映射，导致外部无法抓取；已补回 `192.168.111.121:{9100,8080,9187,9188,9121}`
+
+## 监控在 .126 的最终形态（2026-12-13）
+- 运行用户：`grafana`(1000)，**非 root**；无 Docker（该机无 docker 权限、无 subuid）
+- 形态：官方二进制 + `systemd --user`；`loginctl enable-linger grafana` 已开启
+- 组件：prometheus / grafana / alertmanager / blackbox / node-exporter（监控机自身）
+- 监听：Grafana `192.168.111.126:3001`；其余仅 `127.0.0.1`
+- 仪表盘：4 个，36 条查询全部有数据
+
+### 容器指标改由 textfile 采集
+- cAdvisor 0.52 在 Docker 29（containerd snapshotter）下只输出 cgroup 路径、拿不到容器名，`container_*{name!=""}` 恒为空
+- 改为：各机 `/usr/local/sbin/docker-stats-metrics`（每分钟，/etc/cron.d）写入 `/data/monitoring/textfile/containers.prom`
+- 指标：`node_container_memory_bytes{name}`、`node_container_cpu_percent{name}`；经 node-exporter 的 textfile collector 暴露
+- 注意：textfile 目录必须 `755`（目录缺执行位会导致 collector `permission denied`，且只在日志里可见）
+
+### node-exporter 改为 host 网络
+- 原 `bridge` 模式下只看到容器自己的 `eth0`，宿主机网卡 `enp6s18` 不可见
+- 已改 `network_mode: host` + `pid: host`，VM1/VM2 均生效
+
+### Weaviate 指标已放弃
+- Weaviate 1.25.7 默认不开 Prometheus；在 MOVO 覆盖文件里开启后，会被 MOVO 自身的部署调谐反复还原
+- 处理：移除 `weaviate-movo` 抓取任务与对应告警，改用容器级指标（`node_container_*{name="movo-weaviate-1"}`）与应用探活

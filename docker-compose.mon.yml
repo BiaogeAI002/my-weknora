@@ -3,9 +3,9 @@ services:
   node-exporter:
     image: prom/node-exporter:v1.8.2
     container_name: mon-node-exporter
-    ports:
-      - "192.168.111.121:9100:9100"
     restart: unless-stopped
+    network_mode: host
+    pid: host
     command:
       - --path.procfs=/host/proc
       - --path.sysfs=/host/sys
@@ -17,7 +17,6 @@ services:
       - /sys:/host/sys:ro
       - /:/host/root:ro,rslave
       - /data/monitoring/textfile:/var/lib/node-exporter/textfile:ro
-    networks: [WeKnora-network]
     mem_limit: 128m
 
   cadvisor:
