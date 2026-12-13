@@ -1,0 +1,31 @@
+# Octop: self-hosted AI assistant, single process, SQLite control plane.
+# Reachable only through the TLS reverse proxy; no host port is published.
+services:
+  octop:
+    image: ghcr.io/tencentcloud/octop:latest
+    container_name: ai-octop
+    restart: unless-stopped
+    shm_size: "1gb"
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    environment:
+      HOME: /data
+      OCTOP_BIND_HOST: 0.0.0.0
+      OCTOP_PORT: "8088"
+      OCTOP_LOG_LEVEL: info
+      OCTOP_DEFAULT_TIMEZONE: Asia/Shanghai
+      OCTOP_ADMIN_USERNAME: admin
+      OCTOP_ADMIN_DISPLAY_NAME: Admin
+      OCTOP_DEFAULT_PASSWORD: ${OCTOP_DEFAULT_PASSWORD}
+      # No telemetry / tracing leaves the host.
+      LANGFUSE_TRACING_ENABLED: "false"
+      # Internal endpoints are usable from tools/connectors (SSRF allowlist).
+      OCTOP_SSRF_ALLOWLIST: "litellm,WeKnora-app,weknora-app,192.168.111.121"
+    volumes:
+      - /data/octop:/data/.octop
+    networks:
+      - WeKnora-network
+    mem_limit: 4g
+    memswap_limit: 4g

@@ -88,3 +88,11 @@
 - 整包内容：两个 pg_dump、知识库文件卷、`.env`、全部 compose 覆盖、nginx/LiteLLM/Prometheus 配置、TLS 证书、Grafana 数据库、git 全历史 bundle、manifest
 - 恢复：`/usr/local/sbin/weknora-restore <bundle.tar.gz>`（6 步：铺配置 → 恢复 git → 起两个库 → 分别 pg_restore → 恢复文件 → 起全栈）
 - **不含 Ollama 模型权重**（约 6.4 GB）：新机需重新 `ollama pull` 或单独拷贝 `/data/ollama`
+
+## Octop（2026-12-13）
+- `ai-octop`：`ghcr.io/tencentcloud/octop:latest`（v1.0.3b12），单进程 + SQLite，数据在 `/data/octop`
+- 不发布宿主端口，经 `weknora-web` 的 **8443** TLS server block 反代（含 WebSocket upgrade）
+- 入口：`https://192.168.111.121:8443`；管理员 `admin`，密码在 `.env` 的 `OCTOP_DEFAULT_PASSWORD` 与 `/data/octop/credential.txt`
+- 已关闭 Langfuse 追踪；`OCTOP_SSRF_ALLOWLIST` 放行 `litellm` / `WeKnora-app` / `192.168.111.121`
+- 模型供应商：`litellm`（openai 兼容，`http://litellm:4000/v1`），已发现 `qwen3-8b`、`bge-m3`
+- 待办：WeKnora 连接器需要在 WeKnora 侧建 API Key 后，在 Octop 控制台填入
