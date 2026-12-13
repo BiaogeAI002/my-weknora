@@ -14,8 +14,11 @@ services:
     volumes:
       - /data/weknora/builtin_models.yaml:/etc/weknora/builtin_models.yaml:ro
     networks:
-      - WeKnora-network
-      - weknora_internal
+      WeKnora-network:
+        aliases:
+          # Octop treats bare hostnames as public addresses; .internal is accepted.
+          - weknora-app.internal
+      weknora_internal: {}
 
   docreader:
     # Unauthenticated gRPC parser: internal-only network, capped memory.

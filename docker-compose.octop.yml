@@ -22,7 +22,7 @@ services:
       # No telemetry / tracing leaves the host.
       LANGFUSE_TRACING_ENABLED: "false"
       # Internal endpoints are usable from tools/connectors (SSRF allowlist).
-      OCTOP_SSRF_ALLOWLIST: "litellm,WeKnora-app,weknora-app,192.168.111.121"
+      OCTOP_SSRF_ALLOWLIST: "litellm,WeKnora-app,weknora-app,weknora-app.internal,192.168.111.121"
     volumes:
       - /data/octop:/data/.octop
     networks:

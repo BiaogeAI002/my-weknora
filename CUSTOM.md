@@ -106,3 +106,10 @@
 - 原因：frontend 容器的 nginx 在**启动时**把 `app` 解析成固定 IP；后续只重建 `app`（如切换模型）会让 IP 变化，frontend 仍连旧 IP
 - 修复：`docker compose -p weknora up -d app frontend`（或 `/usr/local/sbin/weknora-reload-app`）
 - 约定：**任何重建 app 的操作都要连带 frontend**，不要再单独 `up -d app`
+
+## Octop → WeKnora 连接器地址
+- Octop 的 SSRF 策略把裸主机名当作公网地址，只接受 HTTPS；私网 IP 与 `.internal` / `.local` 等才允许 HTTP
+- 因此给 app 增加了网络别名 `weknora-app.internal`（`docker-compose.override.yml`）
+- 连接器填：`http://weknora-app.internal:8080`（自动补 `/api/v1`）
+- 不要填 `https://192.168.111.121/api/v1`：自签证书无法通过 Octop 的 TLS 校验
+- 补充：`up -d app frontend` **不会**重启未变更的 frontend，重建 app 后必须 `restart frontend`；`weknora-reload-app` 已按此修正
