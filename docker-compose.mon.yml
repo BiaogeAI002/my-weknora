@@ -1,8 +1,10 @@
-# Monitoring stack: host, containers, model gateway, databases, probes, alerting.
+# Exporters only. Prometheus/Grafana/Alertmanager/blackbox now run on 192.168.111.126 (non-root).
 services:
   node-exporter:
     image: prom/node-exporter:v1.8.2
     container_name: mon-node-exporter
+    ports:
+      - "192.168.111.121:9100:9100"
     restart: unless-stopped
     command:
       - --path.procfs=/host/proc
@@ -21,6 +23,8 @@ services:
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.52.1
     container_name: mon-cadvisor
+    ports:
+      - "192.168.111.121:8080:8080"
     restart: unless-stopped
     privileged: true
     devices:
@@ -37,6 +41,8 @@ services:
   postgres-exporter-weknora:
     image: prometheuscommunity/postgres-exporter:v0.15.0
     container_name: mon-pg-exporter-weknora
+    ports:
+      - "192.168.111.121:9187:9187"
     restart: unless-stopped
     environment:
       DATA_SOURCE_NAME: postgresql://weknora:${DB_PASSWORD}@postgres:5432/weknora?sslmode=disable
@@ -48,6 +54,8 @@ services:
   postgres-exporter-litellm:
     image: prometheuscommunity/postgres-exporter:v0.15.0
     container_name: mon-pg-exporter-litellm
+    ports:
+      - "192.168.111.121:9188:9188"
     restart: unless-stopped
     command: ["--web.listen-address=:9188"]
     environment:
@@ -60,6 +68,8 @@ services:
   redis-exporter:
     image: oliver006/redis_exporter:v1.62.0
     container_name: mon-redis-exporter
+    ports:
+      - "192.168.111.121:9121:9121"
     restart: unless-stopped
     environment:
       REDIS_ADDR: redis://redis:6379
@@ -69,64 +79,3 @@ services:
       - weknora_internal
     mem_limit: 128m
 
-  blackbox-exporter:
-    image: prom/blackbox-exporter:v0.25.0
-    container_name: mon-blackbox
-    restart: unless-stopped
-    volumes:
-      - /data/monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
-      - /data/weknora/tls/tls.crt:/etc/blackbox/ca.crt:ro
-    networks: [WeKnora-network]
-    mem_limit: 128m
-
-  alertmanager:
-    image: prom/alertmanager:v0.27.0
-    container_name: mon-alertmanager
-    restart: unless-stopped
-    command:
-      - --config.file=/etc/alertmanager/alertmanager.yml
-      - --storage.path=/alertmanager
-    volumes:
-      - /data/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-      - /data/alertmanager:/alertmanager
-    networks: [WeKnora-network]
-    mem_limit: 128m
-
-  prometheus:
-    image: prom/prometheus:v2.54.1
-    container_name: mon-prometheus
-    restart: unless-stopped
-    depends_on: [node-exporter, cadvisor]
-    command:
-      - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.path=/prometheus
-      - --storage.tsdb.retention.time=15d
-      - --storage.tsdb.retention.size=4GB
-    volumes:
-      - /data/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - /data/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
-      - /data/monitoring/secrets:/etc/prometheus/secrets:ro
-      - /data/monitoring/prometheus:/prometheus
-    networks: [WeKnora-network]
-    mem_limit: 1g
-
-  grafana:
-    image: grafana/grafana:11.2.0
-    container_name: mon-grafana
-    restart: unless-stopped
-    depends_on: [prometheus]
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
-      GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_ANALYTICS_REPORTING_ENABLED: "false"
-      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
-      GF_SERVER_ROOT_URL: http://192.168.111.121:3001
-      GF_USERS_DEFAULT_LANGUAGE: zh-Hans
-    ports:
-      - "192.168.111.121:3001:3000"
-    volumes:
-      - /data/monitoring/grafana:/var/lib/grafana
-      - /data/monitoring/provisioning:/etc/grafana/provisioning:ro
-      - /data/monitoring/dashboards:/var/lib/grafana/dashboards:ro
-    networks: [WeKnora-network]
-    mem_limit: 512m

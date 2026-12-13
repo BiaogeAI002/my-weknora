@@ -156,3 +156,13 @@
 - 新增 6 条告警（VM2 根分区、Mongo/Redis/Weaviate 不可达、Redis 内存、Mongo 连接数）
 - Grafana 默认语言改为 `zh-Hans`，admin 偏好已切中文
 - 仪表盘：`基础设施 · 主机`、`基础设施 · 容器`（含 VM2，按 instance 区分）、`VM2 · MOVO`
+
+## 监控拆分（2026-12-13）
+- Grafana / Prometheus / Alertmanager / blackbox **迁到独立 VM `192.168.111.126`**，以非 root 用户 `grafana`(1000) 运行
+- 部署形态：**不使用 Docker**（该机无 docker 权限、无 subuid 无法 rootless），改用官方二进制 + `systemd --user`
+- 路径：`/home/grafana/monitoring/{prometheus,grafana,alertmanager,blackbox}`，数据在 `.../data`，配置在 `.../conf`
+- 自启动：`loginctl enable-linger grafana` 已开启，重启后用户服务自动拉起
+- Grafana：`http://192.168.111.126:3001`，沿用原 admin 密码与 4 个仪表盘（迁移的是 grafana.db）
+- Prometheus/Alertmanager/blackbox 仅监听 `127.0.0.1`，不对局域网暴露
+- VM1 侧：`docker-compose.mon.yml` 已收敛为**仅采集端**（node-exporter、cadvisor、pg-exporter×2、redis-exporter），监控端容器已移除
+- 修复：此前重写 mon.yml 时丢失了采集端的 host 端口映射，导致外部无法抓取；已补回 `192.168.111.121:{9100,8080,9187,9188,9121}`
