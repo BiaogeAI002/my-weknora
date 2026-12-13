@@ -121,6 +121,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_SERVER_ROOT_URL: http://192.168.111.121:3001
+      GF_USERS_DEFAULT_LANGUAGE: zh-Hans
     ports:
       - "192.168.111.121:3001:3000"
     volumes:
