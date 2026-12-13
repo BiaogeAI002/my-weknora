@@ -1,0 +1,27 @@
+# Local inference overlay (offline-first). Added as a separate file so the
+# WeKnora-specific overlay stays readable; both are composed together via
+# COMPOSE_FILE in .env.
+services:
+  ollama:
+    image: ollama/ollama:0.40.22
+    container_name: ai-ollama
+    restart: unless-stopped
+    environment:
+      # Reachable only inside the compose network; never published to the host.
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_MODELS=/models
+      # Ollama's own cloud features stay off: no cloud models, no web search.
+      - OLLAMA_NO_CLOUD=1
+      - OLLAMA_KEEP_ALIVE=10m
+      - OLLAMA_MAX_LOADED_MODELS=1
+      - OLLAMA_NUM_PARALLEL=1
+      # Model download goes through the host's HTTP proxy; nothing else does.
+      - HTTP_PROXY=http://192.168.111.121:10808
+      - HTTPS_PROXY=http://192.168.111.121:10808
+      - NO_PROXY=localhost,127.0.0.1,::1,ollama,app,postgres,redis,docreader
+    volumes:
+      - /data/ollama:/models
+    networks:
+      - WeKnora-network
+    mem_limit: 12g
+    memswap_limit: 12g

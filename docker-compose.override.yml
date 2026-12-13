@@ -11,6 +11,8 @@ services:
   app:
     # No host port at all: reachable only from frontend over the compose network.
     ports: !reset []
+    volumes:
+      - /data/weknora/builtin_models.yaml:/etc/weknora/builtin_models.yaml:ro
     networks:
       - WeKnora-network
       - weknora_internal

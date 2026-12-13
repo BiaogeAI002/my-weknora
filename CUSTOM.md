@@ -19,6 +19,9 @@
 |-----------|----------|------|
 | `docker-compose.override.yml` | 新增。frontend 仅绑定 `127.0.0.1:18080`；app 去掉宿主机端口；docreader / postgres / redis 移入 `weknora_internal`（internal 网络）；为 docreader / postgres / redis 设置内存上限 | 2026-12-12 |
 | `CUSTOM.md` | 新增本文件 | 2026-12-12 |
+| `docker-compose.ai.yml` | 新增。Ollama 容器（`ollama/ollama:0.40.22`），不发布宿主端口；模型落 `/data/ollama`；`OLLAMA_NO_CLOUD=1`；内存上限 12 GiB | 2026-12-13 |
+| `/data/weknora/builtin_models.yaml` | 新增。声明本地模型 `qwen3:8b`(KnowledgeQA) 与 `bge-m3`(Embedding,1024 维)，均 `source: local` | 2026-12-13 |
+| `.env` 追加 `COMPOSE_FILE` | 让日常命令同时加载官方 + 两个覆盖文件 | 2026-12-13 |
 
 ## 我故意删除或关闭的能力
 | 路径 / 功能 | 原因 |
@@ -31,3 +34,12 @@
 | 日期 | 官方版本 | 有没有冲突 | 备注 |
 |------|----------|------------|------|
 | 2026-12-12 | v0.9.1 | 无 | 首次建立基线，未合并，仅检出 tag |
+
+## 本地模型（离线）
+- 运行时：Ollama `0.40.22`，容器名 `ai-ollama`，加入 `WeKnora-network`，**无宿主机端口**
+- 模型目录：`/data/ollama`（bind mount 到容器 `/models`）
+- 关闭 Ollama 云端能力：`OLLAMA_NO_CLOUD=1`
+- WeKnora 侧：`OLLAMA_BASE_URL=http://ollama:11434`，`BUILTIN_MODELS_CONFIG=/etc/weknora/builtin_models.yaml`
+- 对话模型：`qwen3:8b`（Q4_K_M，约 5.2 GB）
+- 向量模型：`bge-m3`（1024 维，约 1.2 GB）
+- 重排模型：未启用（按需再加，换向量模型需重建索引）
