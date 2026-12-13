@@ -120,3 +120,9 @@
 - 443 新增 `location /api/` 直接转发到 `http://app:8080`，绕开 frontend 镜像内 nginx 的静态 upstream
 - 实测：重建 `app` 或 `octop` 后，443 页面/API 与 8443 均保持 200/401，无需重启 frontend
 - 残留：`/files/`、`/mcp/` 等仍经 frontend 镜像内 nginx 转发；若重建 app 后访问这些路径 502，执行 `docker compose -p weknora restart frontend`
+
+## SSRF 白名单（模型端点）
+- WeKnora 的出站校验会解析主机名并拒绝私网 IP：`hostname litellm resolves to restricted IP 172.18.0.6: private IP address`
+- 修复：`.env` 设置 `SSRF_WHITELIST=litellm,ollama`，重启 app 后日志确认 `SSRF whitelist applied (2 primary entries, extra=true)`
+- 规则：命中白名单的主机跳过 DNS 与私网校验（`IsSSRFWhitelisted`），因此容器内用服务名直连模型是受支持的
+- 以后若把模型网关改名或换域名，需同步更新该变量，否则 embedding/对话会再次被拦
