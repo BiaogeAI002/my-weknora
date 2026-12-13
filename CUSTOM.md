@@ -147,3 +147,12 @@
 - blackbox 默认校验证书，自签会导致 `probe_success=0`
 - 处理：把 `/data/weknora/tls/tls.crt` 挂为 `/etc/blackbox/ca.crt`，不关闭校验
 - 结果：443/8443/3001/4000 全部 `probe_success=1`，证书剩余 825 天
+
+## VM2 / MOVO 监控（2026-12-13）
+- VM2 上新增 `/opt/mon-agent`：node-exporter(9100)、cadvisor(8080)、redis-exporter(9121)、mongodb-exporter(9216)、weaviate 指标代理(8088)
+- 全部端口只绑 `192.168.111.122`；Mongo/Redis/Weaviate 本身不发布端口
+- Weaviate 1.25.7 默认不暴露指标：在 MOVO 覆盖文件里加 `PROMETHEUS_MONITORING_ENABLED=true`、端口 2112
+- 新增抓取目标：`redis-movo`、`mongodb-movo`、`weaviate-movo`（instance=vm2）
+- 新增 6 条告警（VM2 根分区、Mongo/Redis/Weaviate 不可达、Redis 内存、Mongo 连接数）
+- Grafana 默认语言改为 `zh-Hans`，admin 偏好已切中文
+- 仪表盘：`基础设施 · 主机`、`基础设施 · 容器`（含 VM2，按 instance 区分）、`VM2 · MOVO`
