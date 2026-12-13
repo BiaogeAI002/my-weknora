@@ -74,3 +74,17 @@
 - 监控：`mon-prometheus`(15d/4GB 保留)、`mon-grafana`(192.168.111.121:3001，自动配置 Prometheus 数据源)、`mon-node-exporter`、`mon-cadvisor`
 - 数据目录：`/data/monitoring/{prometheus,grafana}`；挂载目录属主需为 65534（Prometheus）与 472（Grafana）
 - 备份：`/usr/local/sbin/weknora-backup` 每日 02:30（`/etc/cron.d/weknora-backup`），保留 14 天，含 pg_dump、文件卷、编排与配置
+
+## 对外模型入口调整（2026-12-13）
+- **Ollama 不再对外**：`ai-ollama-gw` 已从编排移除，宿主机 11434 已收回
+- **LiteLLM 是唯一对外模型入口**：`http://192.168.111.121:4000`，无 Key 返回 401
+- 虚拟 Key 按 VM 发放（`vm-movo` / `vm-nb-studio` / `vm-nb-runner` / `vm-nb-staging`），仅授权 `qwen3-8b`、`bge-m3`
+- Key 清单：`/data/litellm/vm-keys.txt`（600，含在迁移包内）
+- WeKnora 默认模型仍走网关；直连 Ollama 的条目保留为非默认回退
+
+## 备份与迁移（2026-12-13）
+- 每日常规：`/usr/local/sbin/weknora-backup`（02:30），含 WeKnora + LiteLLM 两个 pg_dump、文件卷、编排与配置，保留 14 天
+- 每周整包：`/usr/local/sbin/weknora-export`（周日 03:10），生成 `/data/backup/bundle/weknora-migration-<时间>.tar.gz`，保留 28 天
+- 整包内容：两个 pg_dump、知识库文件卷、`.env`、全部 compose 覆盖、nginx/LiteLLM/Prometheus 配置、TLS 证书、Grafana 数据库、git 全历史 bundle、manifest
+- 恢复：`/usr/local/sbin/weknora-restore <bundle.tar.gz>`（6 步：铺配置 → 恢复 git → 起两个库 → 分别 pg_restore → 恢复文件 → 起全栈）
+- **不含 Ollama 模型权重**（约 6.4 GB）：新机需重新 `ollama pull` 或单独拷贝 `/data/ollama`

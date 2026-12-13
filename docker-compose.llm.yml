@@ -36,6 +36,8 @@ services:
       DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@litellm-db:5432/litellm
     volumes:
       - /data/litellm/config.yaml:/etc/litellm/config.yaml:ro
+    ports:
+      - "192.168.111.121:4000:4000"
     networks:
       - WeKnora-network
       - litellm-internal
